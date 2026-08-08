@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ board.title }} - Bordly{% endblock %}
+
+{% block content %}
+<div class="board-header">
+    <div>
+        <h1>{{ board.title }}</h1>
+        {% if board.description %}
+        <p class="board-description">{{ board.description }}</p>
+        {% endif %}
+    </div>
+    <div class="board-header-actions">
+        <button class="btn btn-primary" onclick="showCreateColumnModal()">+ Добавить колонку</button>
+        <form method="post" action="{% url 'delete_board' board.id %}" style="display: inline;" onsubmit="return confirm('Вы уверены, что хотите удалить эту доску?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Удалить доску</button>
+        </form>
+    </div>
+</div>
+
+<div class="priority-legend">
+    <span class="legend-label">Приоритет:</span>
+    <span class="legend-item priority-low-legend">
+        <span class="legend-color"></span>
+        <span class="legend-text">Низкий</span>
+    </span>
+    <span class="legend-item priority-medium-legend">
+        <span class="legend-color"></span>
+        <span class="legend-text">Средний</span>
+    </span>
+    <span class="legend-item priority-high-legend">
+        <span class="legend-color"></span>
+        <span class="legend-text">Высокий</span>
+    </span>
+</div>
+
+<div class="kanban-board-wrapper">
+    <div class="kanban-board" id="kanbanBoard">
+    {% for column in columns %}
+    <div class="kanban-column" data-column-id="{{ column.id }}">
+        <div class="column-header">
+            <h3>{{ column.title }}</h3>
+            <div class="column-actions">
+                <button class="btn-icon" onclick="showCreateTaskModal({{ column.id }})" title="Добавить задачу">+</button>
+                <form method="post" action="{% url 'delete_column' column.id %}" style="display: inline;" onsubmit="return confirm('Удалить колонку?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-icon" title="Удалить колонку">×</button>
+                </form>
+            </div>
+        </div>
+        <div class="tasks-container" id="tasks-{{ column.id }}">
+            {% if column.tasks_sorted %}
+                {% for task in column.tasks_sorted %}
+                    {% include 'kanban/task_card.html' with task=task %}
+                {% empty %}
+                    <div class="empty-column">Перетащите задачу сюда</div>
+                {% endfor %}
+            {% else %}
+                {% for task in column.tasks.all %}
+                    {% include 'kanban/task_card.html' with task=task %}
+                {% empty %}
+                    <div class="empty-column">Перетащите задачу сюда</div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="empty-state">
+        <p>Нет колонок. Создайте первую колонку!</p>
+    </div>
+    {% endfor %}
+    </div>
+</div>
+
+<!-- Модальное окно создания колонки -->
+<div id="createColumnModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeCreateColumnModal()">&times;</span>
+        <h2>Создать колонку</h2>
+        <form method="post" action="{% url 'create_column' board.id %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="column-title">Название колонки *</label>
+                <input type="text" id="column-title" name="title" required>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Создать</button>
+                <button type="button" class="btn btn-secondary" onclick="closeCreateColumnModal()">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модальное окно создания задачи -->
+<div id="createTaskModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeCreateTaskModal()">&times;</span>
+        <h2>Создать задачу</h2>
+        <form method="post" id="createTaskForm">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="task-title">Название задачи *</label>
+                <input type="text" id="task-title" name="title" required>
+            </div>
+            <div class="form-group">
+                <label for="task-description">Описание</label>
+                <textarea id="task-description" name="description" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="task-priority">Приоритет</label>
+                <select id="task-priority" name="priority">
+                    <option value="low">Низкий</option>
+                    <option value="medium" selected>Средний</option>
+                    <option value="high">Высокий</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="task-due-date">Срок выполнения</label>
+                <input type="date" id="task-due-date" name="due_date">
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Создать</button>
+                <button type="button" class="btn btn-secondary" onclick="closeCreateTaskModal()">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модальное окно редактирования задачи -->
+<div id="editTaskModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeEditTaskModal()">&times;</span>
+        <h2>Редактировать задачу</h2>
+        <form method="post" id="editTaskForm">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="edit-task-title">Название задачи *</label>
+                <input type="text" id="edit-task-title" name="title" required>
+            </div>
+            <div class="form-group">
+                <label for="edit-task-description">Описание</label>
+                <textarea id="edit-task-description" name="description" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="edit-task-priority">Приоритет</label>
+                <select id="edit-task-priority" name="priority">
+                    <option value="low">Низкий</option>
+                    <option value="medium">Средний</option>
+                    <option value="high">Высокий</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="edit-task-due-date">Срок выполнения</label>
+                <input type="date" id="edit-task-due-date" name="due_date">
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <button type="button" class="btn btn-secondary" onclick="closeEditTaskModal()">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/kanban.js' %}"></script>
+{% endblock %}

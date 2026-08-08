@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load kanban_tags %}
+
+{% block title %}Список досок - Bordly{% endblock %}
+
+{% block content %}
+<div class="board-list-header">
+    <h1>Доски Bordly</h1>
+    <button class="btn btn-primary" onclick="showCreateBoardModal()">+ Создать доску</button>
+</div>
+
+<div class="boards-grid">
+    {% for board in boards %}
+    <div class="board-card">
+        <h3><a href="{% url 'board_detail' board.id %}">{{ board.title }}</a></h3>
+        {% if board.description %}
+        <p class="board-description">{{ board.description|truncatewords:20 }}</p>
+        {% endif %}
+        <div class="board-meta">
+            <span>Колонок: {{ board.columns.count }}</span>
+            <span>Задач: {% total_tasks board %}</span>
+        </div>
+        <div class="board-actions">
+            <a href="{% url 'board_detail' board.id %}" class="btn btn-sm btn-primary">Открыть</a>
+            <form method="post" action="{% url 'delete_board' board.id %}" style="display: inline;" onsubmit="return confirm('Вы уверены, что хотите удалить эту доску?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+            </form>
+        </div>
+    </div>
+    {% empty %}
+    <div class="empty-state">
+        <p>Пока нет досок. Создайте первую доску!</p>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Модальное окно создания доски -->
+<div id="createBoardModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeCreateBoardModal()">&times;</span>
+        <h2>Создать новую доску</h2>
+        <form method="post" action="{% url 'create_board' %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="title">Название доски *</label>
+                <input type="text" id="title" name="title" required>
+            </div>
+            <div class="form-group">
+                <label for="description">Описание</label>
+                <textarea id="description" name="description" rows="3"></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Создать</button>
+                <button type="button" class="btn btn-secondary" onclick="closeCreateBoardModal()">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function showCreateBoardModal() {
+    document.getElementById('createBoardModal').style.display = 'block';
+}
+
+function closeCreateBoardModal() {
+    document.getElementById('createBoardModal').style.display = 'none';
+}
+
+window.onclick = function(event) {
+    const modal = document.getElementById('createBoardModal');
+    if (event.target == modal) {
+        modal.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}
