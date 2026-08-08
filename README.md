@@ -15,7 +15,7 @@
 ## Установка
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/codemed7-git/Bordly.git
 cd Bordly
 
 python -m venv venv
